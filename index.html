@@ -128,6 +128,9 @@ h1{font-size:26px}
 .rbox .rtip{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--navy)}
 .rbox img{display:block;width:100%;max-width:300px;margin:0 auto 12px;border-radius:8px;box-shadow:0 12px 24px -14px rgba(42,29,18,.5);-webkit-touch-callout:default}
 .rbox p.sm{margin:0 0 12px;font-size:12px;color:var(--muted)}
+.rfull{display:none;border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+.embed .rfull{display:block}
+.rfull .dl{margin-bottom:8px}
 /* embed mode (inside the WordCamp page) */
 .embed body{min-height:0}
 .embed .back,.embed .eyebrow,.embed .sub{display:none}
@@ -200,6 +203,10 @@ h1{font-size:26px}
     <p class="rtip">Right-click the image and choose “Save image as…”.<br>On a phone, long-press it and choose “Save image”.</p>
     <img id="rimg" alt="Your WordCamp Delhi 2026 frame">
     <p class="sm">1080 × 1350 px PNG</p>
+    <div class="rfull">
+      <button type="button" class="dl" id="rfull"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg><span>Download on full screen</span></button>
+      <p class="sm">Downloads are blocked inside embedded pages. This opens the full-screen generator with your role, name and company filled in — add your photo again and tap Download PNG.</p>
+    </div>
     <button type="button" class="btn" id="rclose">Back to editing</button>
   </div>
 </div>
@@ -341,7 +348,7 @@ function draw() {
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500); }
 async function download() {
   busy = true; $('dl').classList.add('busy'); $('dltxt').textContent = 'Preparing…'; render();
-  const done = msg => { busy = false; $('dl').classList.remove('busy'); $('dltxt').textContent = EMBED ? 'Create PNG' : 'Download PNG'; render(); if (msg) toast(msg); };
+  const done = msg => { busy = false; $('dl').classList.remove('busy'); $('dltxt').textContent = 'Download PNG'; render(); if (msg) toast(msg); };
   await Promise.all(['400','600','800'].map(w => document.fonts.load(`${w} 20px Poppins`)).concat(document.fonts.load('29px "Yatra One"')));
   await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
   let cv;
@@ -420,10 +427,29 @@ const closeResult = () => { $('result').classList.remove('on'); $('rimg').remove
 $('rclose').addEventListener('click', closeResult);
 $('result').addEventListener('click', e => { if (e.target === $('result')) closeResult(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('result').classList.contains('on')) closeResult(); });
+const secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
+$('rfull').addEventListener('click', () => {
+  const u = new URL('./', location.href);
+  u.hash = new URLSearchParams({role:state.role, name:state.name, company:state.company}).toString();
+  // WordPress embed protocol: the host page (wp-embed.js) navigates its own tab to a same-host link.
+  if (secret) parent.postMessage({message:'link', value:u.href, secret}, '*');
+  else window.open(u.href, '_blank');
+});
+// Prefill from a hand-off link: #role=…&name=…&company=…
+(() => {
+  if (EMBED || !/role=/.test(location.hash)) return;
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (ROLES[q.get('role')]) {
+    state.role = q.get('role');
+    roleBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.role === state.role));
+  }
+  state.name = (q.get('name') || '').slice(0, 30); $('name').value = state.name;
+  state.company = (q.get('company') || '').slice(0, 40); $('company').value = state.company;
+  history.replaceState(null, '', location.pathname + location.search);   // don't keep details in the URL
+  setTimeout(() => toast('Your details are filled in — add your photo to finish'), 600);
+})();
 if (EMBED) {
-  $('dltxt').textContent = 'Create PNG';
   // WordPress embed protocol: report our height so the host page sizes the iframe (WP caps it at 1000px).
-  const secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
   const send = () => parent.postMessage({message:'height', value:Math.ceil(document.documentElement.getBoundingClientRect().height), secret}, '*');
   if (secret) { new ResizeObserver(send).observe(document.documentElement); window.addEventListener('load', send); send(); }
 }
