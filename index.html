@@ -205,7 +205,7 @@ h1{font-size:26px}
     <p class="sm">1080 × 1350 px PNG</p>
     <div class="rfull">
       <button type="button" class="dl" id="rfull"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg><span>Download on full screen</span></button>
-      <p class="sm">Downloads are blocked inside embedded pages. This opens the full-screen generator with your role, name and company filled in — add your photo again and tap Download PNG.</p>
+      <p class="sm">Downloads are blocked inside embedded pages. This opens the full-screen generator with your frame and downloads it there.</p>
     </div>
     <button type="button" class="btn" id="rclose">Back to editing</button>
   </div>
@@ -353,7 +353,8 @@ async function download() {
   await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
   let cv;
   try { cv = draw(); } catch (e) { done('Could not build the image: ' + e.message); return; }
-  if (EMBED) {                                   // show the image to save instead of downloading
+  if (EMBED && handoff(true)) { done(); return; }   // embeds can't download: hand off to the full page
+  if (EMBED) {                                   // hand-off unavailable: show the image to save
     let url;
     try { url = cv.toDataURL('image/png'); } catch (e) { done('Could not build the image: ' + e.message); return; }
     $('rimg').src = url; $('result').classList.add('on'); $('rclose').focus();
@@ -428,25 +429,53 @@ $('rclose').addEventListener('click', closeResult);
 $('result').addEventListener('click', e => { if (e.target === $('result')) closeResult(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('result').classList.contains('on')) closeResult(); });
 const secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
-$('rfull').addEventListener('click', () => {
-  const u = new URL('./', location.href);
-  u.hash = new URLSearchParams({role:state.role, name:state.name, company:state.company}).toString();
-  // WordPress embed protocol: the host page (wp-embed.js) navigates its own tab to a same-host link.
-  if (secret) parent.postMessage({message:'link', value:u.href, secret}, '*');
-  else window.open(u.href, '_blank');
-});
-// Prefill from a hand-off link: #role=…&name=…&company=…
+// Embedded in WordPress the iframe is sandboxed, so downloads are blocked. Instead, ask the host page
+// (wp-embed.js "link" message) to open the full generator in the same tab, passing the role, name,
+// company and the photo already cropped to the card. Everything rides in the URL #hash, which browsers
+// never send to a server. The full page rebuilds the frame and downloads it straight away.
+function handoff(autoDownload) {
+  if (!secret) return false;
+  const u = new URL('./', location.href), q = {role:state.role, name:state.name, company:state.company};
+  const pr = photoRect();
+  if (pr) {
+    const c = Object.assign(document.createElement('canvas'), {width:CARD.w, height:CARD.h});
+    c.getContext('2d').drawImage(state.img, pr.x, pr.y, pr.w, pr.h);
+    try { q.photo = c.toDataURL('image/jpeg', .92); } catch (e) { return false; }
+  }
+  if (autoDownload) q.dl = '1';
+  u.hash = new URLSearchParams(q).toString();
+  parent.postMessage({message:'link', value:u.href, secret}, '*');
+  // If the host page ignored the message we are still here: fall back to the save-image dialog.
+  if (autoDownload) setTimeout(() => { if (!document.hidden && !busy) showFallback(); }, 1500);
+  return true;
+}
+async function showFallback() {
+  let cv, url;
+  try { cv = draw(); url = cv.toDataURL('image/png'); } catch (e) { toast('Could not build the image: ' + e.message); return; }
+  $('rimg').src = url; $('result').classList.add('on'); $('rclose').focus();
+}
+$('rfull').addEventListener('click', () => { if (!handoff(true)) window.open(new URL('./', location.href).href, '_blank'); });
+// Prefill from a hand-off link: #role=…&name=…&company=…[&photo=data:…][&dl=1]
 (() => {
   if (EMBED || !/role=/.test(location.hash)) return;
   const q = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);   // don't keep details in the URL/history
   if (ROLES[q.get('role')]) {
     state.role = q.get('role');
     roleBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.role === state.role));
   }
   state.name = (q.get('name') || '').slice(0, 30); $('name').value = state.name;
   state.company = (q.get('company') || '').slice(0, 40); $('company').value = state.company;
-  history.replaceState(null, '', location.pathname + location.search);   // don't keep details in the URL
-  setTimeout(() => toast('Your details are filled in — add your photo to finish'), 600);
+  const photo = q.get('photo');
+  if (!photo || !/^data:image\/(jpeg|png);base64,/.test(photo)) { render(); setTimeout(() => toast('Your details are filled in — add your photo to finish'), 600); return; }
+  const im = new Image();
+  im.onload = async () => {
+    state.img = im; state.px = state.py = 0; $('thumb').src = photo; $('fname').textContent = 'Your photo'; setZoom(1);
+    if (q.get('dl') === '1' && state.name.trim()) {
+      await download();
+    }
+  };
+  im.src = photo;
 })();
 if (EMBED) {
   // WordPress embed protocol: report our height so the host page sizes the iframe (WP caps it at 1000px).
