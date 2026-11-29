@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Make your “I am…” frame for WordCamp Delhi 2026. Your photo never leaves your device.">
+<title>WordCamp Delhi 2026 — Frame Generator</title>
+<style>
+@font-face{font-family:Poppins;font-weight:400;src:url(fonts/pxiEyp8kv8JHgFVrFJA.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Poppins;font-weight:600;src:url(fonts/pxiByp8kv8JHgFVrLEj6V1s.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Poppins;font-weight:700;src:url(fonts/pxiByp8kv8JHgFVrLCz7V1s.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Poppins;font-weight:800;src:url(fonts/pxiByp8kv8JHgFVrLDD4V1s.woff2) format('woff2');font-display:swap}
+@font-face{font-family:"Yatra One";font-weight:400;src:url(fonts/C8ch4copsHzj8p7NaF0xww.woff2) format('woff2');font-display:swap}
+#view{width:100%;max-width:540px;aspect-ratio:1080/1350;position:relative;border-radius:8px;overflow:hidden;box-shadow:0 20px 40px -20px rgba(42,29,18,.35)}
+#frame{position:absolute;left:0;top:0;width:1080px;height:1350px;transform-origin:0 0;overflow:hidden;font-family:Poppins,system-ui,sans-serif}
+#frame>*{position:absolute}
+#logo{left:56px;top:38px;width:136px;height:136px;object-fit:contain}
+#tag{right:56px;top:60px;width:500px;height:92px;border-radius:46px;display:flex;align-items:center;justify-content:center;font:400 29px "Yatra One",Georgia,serif;white-space:pre}
+#vtext{left:-276px;top:591px;width:900px;height:120px;transform:rotate(-90deg);display:flex;align-items:center;justify-content:center;font-weight:800;line-height:120px;letter-spacing:2px;white-space:nowrap}
+#card{left:292px;top:228px;width:640px;height:846px;border-radius:44px;overflow:hidden;touch-action:none}
+#card.has-photo{cursor:grab}
+#card.drag{cursor:grabbing}
+#card img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;display:none}
+#card.has-photo img{display:block}
+#ph{position:absolute;inset:0;color:var(--cream)}
+#card.has-photo #ph{display:none}
+#ph svg{position:absolute;left:85px;bottom:0}
+#ph b{position:absolute;left:0;top:250px;width:640px;text-align:center;font-weight:700;font-size:34px;line-height:42px}
+#ph i{position:absolute;left:0;top:296px;width:640px;text-align:center;font-style:normal;opacity:.8;font-size:22px;line-height:28px}
+#strip{position:absolute;left:0;top:714px;width:640px;height:132px;background:var(--cream);color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap}
+#nm{font-weight:800;line-height:68px}
+#co{font-weight:600;line-height:42px}
+#date{left:84px;top:1130px;width:912px;height:88px;border:2px solid;border-radius:44px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:28px;white-space:nowrap}
+#foot{left:0;top:1258px;width:1080px;height:92px}
+*{box-sizing:border-box}
+:root{--navy:#16264c;--cream:#fffaf1;--rust:#a12e0b;--rust-d:#85240a;--green:#1f5c3a;--border:#e8d4c8;--muted:#6b5a45;--sand:#f6ecd9;--err:#b3261e}
+body{margin:0;font-family:Poppins,system-ui,sans-serif;color:var(--navy);background:var(--sand);min-height:100vh}
+.app{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:32px 20px 48px;align-items:start}
+.panel{background:var(--cream);border:1px solid var(--border);border-radius:24px;padding:28px;box-shadow:0 24px 48px -32px rgba(42,29,18,.4)}
+.back{display:block;margin:0 0 14px;font-size:13px;font-weight:600;color:var(--rust);text-decoration:none}.back:hover{text-decoration:underline}
+.eyebrow{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--rust);background:#fbe4d2;padding:4px 10px;border-radius:999px;margin-bottom:12px}
+h1{font-family:"Yatra One",Georgia,serif;font-weight:400;font-size:32px;line-height:1.15;margin:0 0 8px;color:var(--navy)}
+.sub{margin:0 0 24px;color:var(--muted);font-size:14px;line-height:1.5}
+.step{border-top:1px solid var(--border);padding:20px 0}
+.step:first-of-type{border-top:0;padding-top:0}
+.sh{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:#fff;border:2px solid var(--border);color:var(--muted);transition:background .2s,border-color .2s,color .2s}
+.step.done .num{background:var(--green);border-color:var(--green);color:#fff;font-size:0}
+.step.done .num::before{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.st{font-weight:600;font-size:15px;flex:1}
+.opt{font-size:11px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:999px;padding:2px 8px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-radius:14px;border:2px solid var(--border);background:#fff;color:var(--navy);font:600 14px Poppins,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
+.role:hover{border-color:var(--navy);transform:translateY(-1px)}
+.role .sw{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.role[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 3px rgba(22,38,76,.15);background:#f3f5fc}
+.role[aria-pressed=true]::after{content:"";margin-left:auto;width:6px;height:11px;border:solid var(--navy);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.fld{display:block;position:relative}
+.fld input{width:100%;font:400 16px Poppins,sans-serif;min-height:48px;padding:12px 56px 12px 14px;border-radius:14px;border:2px solid var(--border);background:#fff;color:var(--navy);transition:border-color .15s,box-shadow .15s}
+.fld input::placeholder{color:#9b8b78}
+.fld input:hover{border-color:#cdb8a6}
+.fld input:focus{outline:0;border-color:var(--navy);box-shadow:0 0 0 4px rgba(22,38,76,.12)}
+.cnt{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.help{margin:6px 2px 0;font-size:12px;color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:24px 16px;border:2px dashed #b9a590;border-radius:16px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--navy);background:#f3f5fc}
+.drop:focus-within{box-shadow:0 0 0 4px rgba(22,38,76,.18);border-color:var(--navy)}
+.drop .ic{width:44px;height:44px;border-radius:50%;background:#fbe4d2;display:grid;place-items:center}
+.drop .ic svg{width:22px;height:22px;stroke:var(--rust);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drop b{font-size:15px}
+.drop span{font-size:12px;color:var(--muted)}
+.drop .link{color:var(--rust);font-weight:600}
+.photo-ok{display:none;align-items:center;gap:12px;padding:10px;border:2px solid var(--border);border-radius:16px;background:#fff}
+.photo-ok.on{display:flex}
+.photo-ok img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.photo-ok .tx{flex:1;min-width:0;font-size:13px}
+.photo-ok .tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-ok .tx span{color:var(--muted)}
+.btn{font:600 14px Poppins,sans-serif;min-height:40px;padding:8px 14px;border-radius:999px;border:2px solid var(--border);background:#fff;color:var(--navy);cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--navy)}
+.btn.text{border-color:transparent;background:none;color:var(--muted);text-decoration:underline}
+.adjust{display:none;margin-top:14px;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--border)}
+.adjust.on{display:block}
+.zrow{display:flex;align-items:center;gap:10px}
+.zrow label{font-size:13px;font-weight:600}
+.zrow input[type=range]{flex:1;accent-color:var(--rust);min-width:0;height:32px}
+.zb{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--border);background:#fff;color:var(--navy);font:600 18px/1 Poppins,sans-serif;cursor:pointer;padding:0}
+.zb:hover{border-color:var(--navy)}
+.adjust .help{margin:10px 0 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.err{display:none;margin:8px 2px 0;font-size:13px;color:var(--err);font-weight:600}
+.err.on{display:block}
+.actions{margin-top:8px;padding-top:20px;border-top:1px solid var(--border)}
+.dl{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px;font:600 17px Poppins,sans-serif;padding:14px;border:0;border-radius:999px;background:var(--rust);color:var(--cream);cursor:pointer;box-shadow:0 10px 20px -12px rgba(161,46,11,.8);transition:background .15s,transform .15s}
+.dl:hover:not(:disabled){background:var(--rust-d);transform:translateY(-1px)}
+.dl:disabled{background:#d9c3b8;box-shadow:none;cursor:not-allowed}
+.dl svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dl.busy svg{animation:wcspin .9s linear infinite}
+@keyframes wcspin{to{transform:rotate(360deg)}}
+.todo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 0;min-height:24px;font-size:12px;color:var(--muted);align-items:center}
+.todo i{font-style:normal;font-weight:600;background:#fff;border:1px solid var(--border);border-radius:999px;padding:2px 10px;color:var(--navy)}
+.todo.ready{color:var(--green);font-weight:600;font-size:13px}
+.reset{display:block;margin:6px auto 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--navy);color:var(--cream);padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99999;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.stage{position:sticky;top:24px}
+.pvh{display:flex;justify-content:space-between;align-items:center;margin:0 auto 10px;max-width:540px;font-size:13px;color:var(--muted)}
+.pvh b{color:var(--navy);font-weight:600}
+.role:focus-visible,.btn:focus-visible,.zb:focus-visible,.dl:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);gap:20px;padding:16px 16px 40px}
+.stage{position:static;order:-1}
+#view{max-width:300px}
+.pvh{max-width:300px}
+.panel{padding:20px;border-radius:20px}
+h1{font-size:26px}
+.actions{position:sticky;bottom:0;margin:8px -20px -20px;padding:12px 20px 12px;background:rgba(255,250,241,.96);border-radius:0 0 20px 20px;z-index:5}
+.todo{margin-top:8px}
+.toast{bottom:110px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="panel" aria-labelledby="h">
+    <a class="back" href="https://delhi.wordcamp.org/2026/">← WordCamp Delhi 2026</a>
+    <span class="eyebrow">12–13 Dec 2026 · New Delhi</span>
+    <h1 id="h">Make your “I am…” frame</h1>
+    <p class="sub">Pick your role, add your details and photo, then download a ready-to-share PNG. Everything happens on your device — your photo is never uploaded.</p>
+    <div class="step done" id="s1"><div class="sh"><span class="num">1</span><span class="st" id="rolelbl">Choose your role</span></div>
+      <div class="roles" id="roles" role="group" aria-labelledby="rolelbl"></div></div>
+    <div class="step" id="s2"><div class="sh"><span class="num">2</span><label class="st" for="name">Your name</label></div>
+      <div class="fld"><input type="text" id="name" maxlength="30" placeholder="e.g. Priya Sharma" autocomplete="name"><span class="cnt" id="namec">0/30</span></div></div>
+    <div class="step" id="s3"><div class="sh"><span class="num">3</span><label class="st" for="company">Company / organisation</label><span class="opt">Optional</span></div>
+      <div class="fld"><input type="text" id="company" maxlength="40" placeholder="e.g. Acme Pvt. Ltd." autocomplete="organization"><span class="cnt" id="companyc">0/40</span></div>
+      <p class="help">Leave blank to show only your name.</p></div>
+    <div class="step" id="s4"><div class="sh"><span class="num">4</span><span class="st">Your photo</span></div>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*" class="vh">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+        <b>Drop your photo here</b><span>or <u class="link">browse</u> · JPG, PNG, WebP</span></label>
+      <div class="photo-ok" id="photook"><img id="thumb" alt=""><div class="tx"><b id="fname">photo</b><span>Looks good — adjust below</span></div><button type="button" class="btn" id="replace">Replace</button></div>
+      <p class="err" id="err" role="alert"></p>
+      <div class="adjust" id="adjust">
+        <div class="zrow"><label for="zoom">Zoom</label><button type="button" class="zb" id="zout" aria-label="Zoom out">−</button><input type="range" id="zoom" min="1" max="3" step="0.01" value="1"><button type="button" class="zb" id="zin" aria-label="Zoom in">+</button></div>
+        <p class="help"><span>Drag the photo in the preview to reposition.</span><button type="button" class="btn text" id="recenter">Reset</button></p>
+      </div></div>
+    <div class="actions">
+      <button class="dl" id="dl" type="button" disabled><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg><span id="dltxt">Download PNG</span></button>
+      <div class="todo" id="todo" role="status" aria-live="polite"></div>
+    </div>
+    <button type="button" class="btn text reset" id="reset">Start over</button>
+  </section>
+  <section class="stage" aria-label="Live preview">
+    <div class="pvh"><b>Live preview</b><span>1080 × 1350 px</span></div>
+    <div id="view"><div id="frame">
+    <img id="logo" alt="WordCamp Delhi 2026 logo">
+    <div id="tag"></div>
+    <div id="vtext"></div>
+    <div id="card">
+      <div id="ph"><svg width="470" height="446" viewBox="0 0 100 95"><circle cx="50" cy="30" r="21" fill="rgba(255,250,241,0.2)"/><path d="M4 95 C4 62 24 52 50 52 C76 52 96 62 96 95 Z" fill="rgba(255,250,241,0.2)"/></svg><b>Add your photo</b><i>Replace this space</i></div>
+      <img id="photo" alt="Your photo">
+      <div id="strip"><div id="nm">YOUR NAME</div><div id="co">YOUR COMPANY</div></div>
+    </div>
+    <div id="date"></div>
+    <img id="foot" alt="">
+    </div></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+'use strict';
+const W = 1080, H = 1350, CARD = {x:292, y:228, w:640, h:846}, STRIP_Y = 714, STRIP_H = 132;
+const DATE_PARTS = [['12–13 DECEMBER 2026', 800], ['|', 400], ['Dr. Ambedkar Intl. Centre, New Delhi', 600]];
+
+// Role definitions — the single source of truth for both the preview and the PNG.
+const dark = (bg, card, glow, label, size) => ({
+  label, size, ink:'#fffaf1', bg:[[0,bg[0]],[.55,bg[1]],[1,bg[2]]], card:[[0,card[0]],[.5,card[1]],[1,card[2]]], glow,
+  vcolor:'#fffaf1', dateBorder:'rgba(255,250,241,0.85)', dateInk:'#fffaf1', assets:'dark',
+  tagBg:'#fffaf1', tag:[['Learn.','#a12e0b'],[' ',''],['Share.','#16264c'],[' ',''],['Build Together.','#1f5c3a']]
+});
+const ROLES = {
+  speaking:{label:'Speaking', size:82, ink:'#16264c',
+    bg:[[0,'#fffdf8'],[.6,'#fffaf1'],[1,'#f6ecd9']], card:[[0,'#2d4aa8'],[.48,'#1c2f78'],[1,'#12204f']], glow:'#f0954a',
+    vcolor:'#16264c', dateBorder:'rgba(22,38,76,0.7)', dateInk:'#16264c', assets:'light',
+    tagBg:'#16264c', tag:[['Learn. Share.','#fffaf1'],[' ',''],['Build Together.','#f0954a']]},
+  attending:dark(['#1f3a85','#16264c','#0f1b3f'],['#3550b8','#1d2f78','#12204f'],'#f0954a','Attending',76),
+  volunteering:dark(['#2a7a4e','#1f5c3a','#174a2e'],['#3a9a64','#1f5c3a','#123a25'],'#f0954a','Volunteering',62),
+  sponsoring:dark(['#b8421a','#a12e0b','#7d2308'],['#d4582c','#a12e0b','#6a1d07'],'#f2c14e','Sponsoring',70),
+  organising:dark(['#7a2430','#5c1623','#430f19'],['#9c3444','#5c1623','#3a0c15'],'#f0954a','Organising',68)
+};
+
+const $ = id => document.getElementById(id);
+let busy = false, toastT;
+const state = {role:'speaking', name:'', company:'', img:null, zoom:1, px:0, py:0};
+const ASSET = {};
+for (const k of ['light','dark']) {
+  ASSET[k] = {logo:Object.assign(new Image(), {src:`assets/logo-${k}.png`}), foot:Object.assign(new Image(), {src:`assets/footer-${k}.png`})};
+}
+
+/* ---------- helpers shared by preview and export ---------- */
+const hex = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; };
+const css = {
+  linear: (stops, deg) => `linear-gradient(${deg}deg,${stops.map(([p,c]) => `${c} ${p*100}%`).join(',')})`,
+  glow: c => `radial-gradient(circle at 82% 6%, ${c} 0%, ${hex(c,0)} 42%)`
+};
+function cssLinear(ctx, x, y, w, h, deg, stops) {           // replicate CSS linear-gradient geometry
+  const a = deg * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
+  const len = Math.abs(w*dx) + Math.abs(h*dy), cx = x + w/2, cy = y + h/2;
+  const g = ctx.createLinearGradient(cx - dx*len/2, cy - dy*len/2, cx + dx*len/2, cy + dy*len/2);
+  stops.forEach(([p,c]) => g.addColorStop(p, c));
+  return g;
+}
+function fitSize(ctx, text, weight, max, maxW) {
+  ctx.font = `${weight} ${max}px Poppins`;
+  const w = ctx.measureText(text).width;
+  return w > maxW ? Math.floor(max * maxW / w * 10) / 10 : max;
+}
+function photoRect() {                                       // image placement in card coordinates
+  const im = state.img; if (!im) return null;
+  const s = Math.max(CARD.w / im.naturalWidth, CARD.h / im.naturalHeight) * state.zoom;
+  const w = im.naturalWidth * s, h = im.naturalHeight * s;
+  const mx = (w - CARD.w) / 2, my = (h - CARD.h) / 2;
+  state.px = Math.max(-mx, Math.min(mx, state.px));
+  state.py = Math.max(-my, Math.min(my, state.py));
+  return {x:(CARD.w - w)/2 + state.px, y:(CARD.h - h)/2 + state.py, w, h};
+}
+const nameText = () => (state.name.trim() || 'YOUR NAME').toUpperCase();
+const companyText = () => state.company.trim() ? state.company.trim().toUpperCase() : (state.name.trim() ? '' : 'YOUR COMPANY');
+const measureCtx = document.createElement('canvas').getContext('2d');
+
+/* ---------- live preview (pure CSS/HTML, driven by the role config) ---------- */
+function render() {
+  const r = ROLES[state.role], A = ASSET[r.assets];
+  const f = $('frame');
+  f.style.background = css.linear(r.bg, 180); f.style.color = r.ink;
+  $('logo').src = A.logo.src; $('foot').src = A.foot.src;
+  const tag = $('tag'); tag.style.background = r.tagBg;
+  tag.replaceChildren(...r.tag.map(([t,c]) => Object.assign(document.createElement('span'), {textContent:t, style:`color:${c}`})));
+  const v = $('vtext'); v.textContent = `I AM ${r.label.toUpperCase()}`; v.style.fontSize = r.size + 'px'; v.style.color = r.vcolor;
+  $('card').style.background = `${css.glow(r.glow)},${css.linear(r.card, 155)}`;
+  const nm = nameText(), co = companyText();
+  $('nm').textContent = nm; $('nm').style.fontSize = fitSize(measureCtx, nm, 800, 58, 590) + 'px';
+  $('co').textContent = co; $('co').style.fontSize = fitSize(measureCtx, co, 600, 34, 590) + 'px'; $('co').style.display = co ? '' : 'none';
+  const d = $('date'); d.style.borderColor = r.dateBorder; d.style.color = r.dateInk;
+  d.replaceChildren(...DATE_PARTS.map(([t,w]) => Object.assign(document.createElement('span'), {textContent:t, style:`font-weight:${w}`})));
+  const pr = photoRect(), im = $('photo');
+  $('card').classList.toggle('has-photo', !!pr);
+  if (pr) { im.src = state.img.src; Object.assign(im.style, {left:pr.x+'px', top:pr.y+'px', width:pr.w+'px', height:pr.h+'px'}); }
+  const hasName = state.name.trim().length > 0, ok = !!state.img && hasName;
+  $('dl').disabled = !ok || busy;
+  $('s2').classList.toggle('done', hasName); $('s3').classList.toggle('done', state.company.trim().length > 0);
+  $('s4').classList.toggle('done', !!state.img);
+  $('namec').textContent = state.name.length + '/30'; $('companyc').textContent = state.company.length + '/40';
+  $('drop').style.display = state.img ? 'none' : ''; $('photook').classList.toggle('on', !!state.img); $('adjust').classList.toggle('on', !!state.img);
+  const todo = $('todo'), need = [!hasName && 'your name', !state.img && 'your photo'].filter(Boolean);
+  todo.className = 'todo' + (ok ? ' ready' : '');
+  todo.replaceChildren(...(ok ? [document.createTextNode('✓ Ready — 1080 × 1350 px PNG')] : [document.createTextNode('Still needed:'), ...need.map(t => Object.assign(document.createElement('i'), {textContent:t}))]));
+}
+function scale() { $('frame').style.transform = `scale(${$('view').clientWidth / W})`; }
+
+/* ---------- PNG export (canvas mirror of the preview) ---------- */
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function drawRuns(ctx, runs, cx, cy, gap = 0) {                      // runs: [[text, color, font]]
+  const widths = runs.map(([t,,f]) => { ctx.font = f; return ctx.measureText(t).width; });
+  let x = cx - (widths.reduce((a,b) => a + b, 0) + gap * (runs.length - 1)) / 2;
+  runs.forEach(([t,c,f], i) => { ctx.font = f; ctx.fillStyle = c; ctx.fillText(t, x, cy); x += widths[i] + gap; });
+}
+function draw() {
+  const r = ROLES[state.role], A = ASSET[r.assets];
+  const cv = Object.assign(document.createElement('canvas'), {width:W, height:H}), ctx = cv.getContext('2d');
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillStyle = cssLinear(ctx, 0, 0, W, H, 180, r.bg); ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(A.logo, 56, 38, 136, 136);
+
+  rr(ctx, W - 56 - 500, 60, 500, 92, 46); ctx.fillStyle = r.tagBg; ctx.fill();
+  drawRuns(ctx, r.tag.map(([t,c]) => [t, c || '#000', '29px "Yatra One"']), W - 56 - 250, 106);
+
+  ctx.save(); ctx.translate(-276 + 450, 591 + 60); ctx.rotate(-Math.PI/2);
+  ctx.font = `800 ${r.size}px Poppins`; ctx.letterSpacing = '2px'; ctx.fillStyle = r.vcolor; ctx.textAlign = 'center';
+  ctx.fillText(`I AM ${r.label.toUpperCase()}`, 1, 4); ctx.restore();   // +1: trailing letter-spacing, as in CSS
+
+  ctx.save(); ctx.translate(CARD.x, CARD.y); rr(ctx, 0, 0, CARD.w, CARD.h, 44); ctx.clip();
+  ctx.fillStyle = cssLinear(ctx, 0, 0, CARD.w, CARD.h, 155, r.card); ctx.fillRect(0, 0, CARD.w, CARD.h);
+  const gx = CARD.w * .82, gy = CARD.h * .06, gr = Math.hypot(Math.max(gx, CARD.w - gx), Math.max(gy, CARD.h - gy));
+  const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr); rg.addColorStop(0, r.glow); rg.addColorStop(.42, hex(r.glow, 0)); rg.addColorStop(1, hex(r.glow, 0));
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, CARD.w, CARD.h);
+  const pr = photoRect();
+  if (pr) ctx.drawImage(state.img, pr.x, pr.y, pr.w, pr.h);
+  ctx.fillStyle = '#fffaf1'; ctx.fillRect(0, STRIP_Y, CARD.w, STRIP_H);
+  const nm = nameText(), co = companyText();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#16264c';
+  ctx.font = `800 ${fitSize(ctx, nm, 800, 58, 590)}px Poppins`; ctx.fillText(nm, CARD.w/2, co ? STRIP_Y + 11 + 34 + 2 : STRIP_Y + STRIP_H/2 + 2);
+  if (co) { ctx.font = `600 ${fitSize(ctx, co, 600, 34, 590)}px Poppins`; ctx.fillText(co, CARD.w/2, STRIP_Y + 11 + 68 + 21 + 1); }
+  ctx.restore();
+
+  rr(ctx, 85, 1131, 910, 86, 43); ctx.strokeStyle = r.dateBorder; ctx.lineWidth = 2; ctx.stroke();
+  drawRuns(ctx, DATE_PARTS.map(([t,w]) => [t, r.dateInk, `${w} 28px Poppins`]), W/2, 1174, 12);
+  ctx.drawImage(A.foot, 0, 1258, W, 92);
+  return cv;
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500); }
+async function download() {
+  busy = true; $('dl').classList.add('busy'); $('dltxt').textContent = 'Preparing…'; render();
+  const done = msg => { busy = false; $('dl').classList.remove('busy'); $('dltxt').textContent = 'Download PNG'; render(); if (msg) toast(msg); };
+  await Promise.all(['400','600','800'].map(w => document.fonts.load(`${w} 20px Poppins`)).concat(document.fonts.load('29px "Yatra One"')));
+  await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
+  let cv;
+  try { cv = draw(); } catch (e) { done('Could not build the image: ' + e.message); return; }
+  cv.toBlob(b => {
+    if (!b) { done('Download failed. Try a different photo.'); return; }
+    const a = Object.assign(document.createElement('a'), {
+      href: URL.createObjectURL(b),
+      download: `wordcamp-delhi-2026-${state.role}-${state.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'frame'}.png`
+    });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); done('Downloaded! Share your frame and tag the event.');
+  }, 'image/png');
+}
+
+/* ---------- wiring ---------- */
+const roleBox = $('roles');
+for (const [k, r] of Object.entries(ROLES)) {
+  const b = Object.assign(document.createElement('button'), {type:'button', className:'role'});
+  const sw = Object.assign(document.createElement('span'), {className:'sw'}); sw.style.background = css.linear(r.card, 155);
+  b.append(sw, document.createTextNode(r.label)); b.dataset.role = k; b.setAttribute('aria-pressed', k === state.role); roleBox.append(b);
+}
+roleBox.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.role = b.dataset.role;
+  roleBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+});
+$('name').addEventListener('input', e => { state.name = e.target.value; render(); });
+$('company').addEventListener('input', e => { state.company = e.target.value; render(); });
+const setZoom = z => { state.zoom = Math.max(1, Math.min(3, z)); $('zoom').value = state.zoom; render(); };
+$('zoom').addEventListener('input', e => setZoom(+e.target.value));
+$('zin').addEventListener('click', () => setZoom(state.zoom + .15));
+$('zout').addEventListener('click', () => setZoom(state.zoom - .15));
+$('recenter').addEventListener('click', () => { state.px = state.py = 0; setZoom(1); });
+const showErr = m => { $('err').textContent = m || ''; $('err').classList.toggle('on', !!m); };
+function loadFile(f) {
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return showErr('That file isn’t an image. Please choose a JPG, PNG or WebP photo.');
+  if (f.size > 25 * 1024 * 1024) return showErr('That photo is over 25 MB. Please choose a smaller one.');
+  const im = new Image(), url = URL.createObjectURL(f);
+  im.onload = () => { showErr(''); state.img = im; state.px = state.py = 0; $('thumb').src = url; $('fname').textContent = f.name; setZoom(1); toast('Photo added — drag it in the preview to position'); };
+  im.onerror = () => showErr('We couldn’t read that image. Try a JPG or PNG.');
+  im.src = url;
+}
+$('file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+$('replace').addEventListener('click', () => $('file').click());
+const dz = $('drop');
+['dragenter','dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+$('reset').addEventListener('click', () => {
+  Object.assign(state, {role:'speaking', name:'', company:'', img:null, zoom:1, px:0, py:0});
+  $('name').value = $('company').value = ''; $('zoom').value = 1; showErr('');
+  roleBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.role === 'speaking')); render();
+});
+let drag = null;
+$('card').addEventListener('pointerdown', e => {
+  if (!state.img) return;
+  drag = {x:e.clientX, y:e.clientY, px:state.px, py:state.py}; $('card').classList.add('drag'); $('card').setPointerCapture(e.pointerId);
+});
+$('card').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const k = W / $('view').clientWidth;
+  state.px = drag.px + (e.clientX - drag.x) * k; state.py = drag.py + (e.clientY - drag.y) * k; render();
+});
+const end = () => { drag = null; $('card').classList.remove('drag'); };
+$('card').addEventListener('pointerup', end); $('card').addEventListener('pointercancel', end);
+$('dl').addEventListener('click', download);
+window.addEventListener('resize', scale);
+document.fonts.ready.then(render);
+render(); scale();
+})();
+</script>
+</body>
+</html>
