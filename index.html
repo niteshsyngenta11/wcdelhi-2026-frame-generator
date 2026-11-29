@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Make your “I am…” frame for WordCamp Delhi 2026. Your photo never leaves your device.">
+<link rel="alternate" type="application/json+oembed" href="https://niteshsyngenta11.github.io/wcdelhi-2026-frame-generator/oembed.json" title="WordCamp Delhi 2026 — Frame Generator">
 <title>WordCamp Delhi 2026 — Frame Generator</title>
 <style>
 @font-face{font-family:Poppins;font-weight:400;src:url(fonts/pxiEyp8kv8JHgFVrFJA.woff2) format('woff2');font-display:swap}
@@ -119,6 +120,31 @@ h1{font-size:26px}
 .toast{bottom:110px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* result dialog: used when embedded (downloads are blocked in embed iframes) */
+.result{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(22,38,76,.72)}
+.result.on{display:flex}
+.rbox{background:var(--cream);border-radius:20px;padding:20px;max-width:420px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.rbox h2{font:400 24px "Yatra One",Georgia,serif;margin:0 0 6px;color:var(--navy)}
+.rbox .rtip{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--navy)}
+.rbox img{display:block;width:100%;max-width:300px;margin:0 auto 12px;border-radius:8px;box-shadow:0 12px 24px -14px rgba(42,29,18,.5);-webkit-touch-callout:default}
+.rbox p.sm{margin:0 0 12px;font-size:12px;color:var(--muted)}
+/* embed mode (inside the WordCamp page) */
+.embed body{min-height:0}
+.embed .back,.embed .eyebrow,.embed .sub{display:none}
+.embed .app{padding-top:8px;padding-bottom:16px}
+.embed .panel{padding:20px 22px}
+.embed .eyebrow{margin-bottom:8px}
+.embed h1{font-size:26px;margin-bottom:4px}
+.embed .sub{margin-bottom:12px;font-size:13px}
+.embed .step{padding:12px 0}
+.embed .sh{margin-bottom:8px}
+.embed .roles{gap:8px}
+.embed .role{min-height:42px;padding:6px 10px}
+.embed .fld input{min-height:44px;padding-top:9px;padding-bottom:9px}
+.embed .help{margin-top:4px}
+.embed .drop{padding:14px 12px}
+.embed .actions{padding-top:14px}
+.embed .todo{margin-top:8px}
 </style>
 </head>
 <body>
@@ -168,6 +194,15 @@ h1{font-size:26px}
   </section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="result" id="result" role="dialog" aria-modal="true" aria-labelledby="rh">
+  <div class="rbox">
+    <h2 id="rh">Your frame is ready</h2>
+    <p class="rtip">Right-click the image and choose “Save image as…”.<br>On a phone, long-press it and choose “Save image”.</p>
+    <img id="rimg" alt="Your WordCamp Delhi 2026 frame">
+    <p class="sm">1080 × 1350 px PNG</p>
+    <button type="button" class="btn" id="rclose">Back to editing</button>
+  </div>
+</div>
 <script>
 (() => {
 'use strict';
@@ -193,10 +228,13 @@ const ROLES = {
 
 const $ = id => document.getElementById(id);
 let busy = false, toastT;
+// Embedded in the WordCamp site (oEmbed iframe, sandbox="allow-scripts"): no downloads, no popups.
+const EMBED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (EMBED) document.documentElement.classList.add('embed');
 const state = {role:'speaking', name:'', company:'', img:null, zoom:1, px:0, py:0};
 const ASSET = {};
 for (const k of ['light','dark']) {
-  ASSET[k] = {logo:Object.assign(new Image(), {src:`assets/logo-${k}.png`}), foot:Object.assign(new Image(), {src:`assets/footer-${k}.png`})};
+  ASSET[k] = {logo:Object.assign(new Image(), {crossOrigin:'anonymous', src:`assets/logo-${k}.png`}), foot:Object.assign(new Image(), {crossOrigin:'anonymous', src:`assets/footer-${k}.png`})};
 }
 
 /* ---------- helpers shared by preview and export ---------- */
@@ -303,11 +341,17 @@ function draw() {
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500); }
 async function download() {
   busy = true; $('dl').classList.add('busy'); $('dltxt').textContent = 'Preparing…'; render();
-  const done = msg => { busy = false; $('dl').classList.remove('busy'); $('dltxt').textContent = 'Download PNG'; render(); if (msg) toast(msg); };
+  const done = msg => { busy = false; $('dl').classList.remove('busy'); $('dltxt').textContent = EMBED ? 'Create PNG' : 'Download PNG'; render(); if (msg) toast(msg); };
   await Promise.all(['400','600','800'].map(w => document.fonts.load(`${w} 20px Poppins`)).concat(document.fonts.load('29px "Yatra One"')));
   await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
   let cv;
   try { cv = draw(); } catch (e) { done('Could not build the image: ' + e.message); return; }
+  if (EMBED) {                                   // show the image to save instead of downloading
+    let url;
+    try { url = cv.toDataURL('image/png'); } catch (e) { done('Could not build the image: ' + e.message); return; }
+    $('rimg').src = url; $('result').classList.add('on'); $('rclose').focus();
+    done(); return;
+  }
   cv.toBlob(b => {
     if (!b) { done('Download failed. Try a different photo.'); return; }
     const a = Object.assign(document.createElement('a'), {
@@ -372,6 +416,17 @@ $('card').addEventListener('pointermove', e => {
 const end = () => { drag = null; $('card').classList.remove('drag'); };
 $('card').addEventListener('pointerup', end); $('card').addEventListener('pointercancel', end);
 $('dl').addEventListener('click', download);
+const closeResult = () => { $('result').classList.remove('on'); $('rimg').removeAttribute('src'); $('dl').focus(); };
+$('rclose').addEventListener('click', closeResult);
+$('result').addEventListener('click', e => { if (e.target === $('result')) closeResult(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('result').classList.contains('on')) closeResult(); });
+if (EMBED) {
+  $('dltxt').textContent = 'Create PNG';
+  // WordPress embed protocol: report our height so the host page sizes the iframe (WP caps it at 1000px).
+  const secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
+  const send = () => parent.postMessage({message:'height', value:Math.ceil(document.documentElement.getBoundingClientRect().height), secret}, '*');
+  if (secret) { new ResizeObserver(send).observe(document.documentElement); window.addEventListener('load', send); send(); }
+}
 window.addEventListener('resize', scale);
 document.fonts.ready.then(render);
 render(); scale();
