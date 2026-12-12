@@ -134,6 +134,12 @@ h1{font-size:26px}
 .rfull .dl{margin-bottom:8px}
 /* embed mode (inside the WordCamp page) */
 .embed body{min-height:0}
+.launch{display:none;flex-direction:column;align-items:center;gap:12px;padding:16px 12px 20px;text-align:center}
+.launch img{display:block;width:216px;max-width:70%;height:auto;aspect-ratio:1080/1350;border-radius:8px;background:var(--cream);box-shadow:0 16px 32px -18px rgba(42,29,18,.5)}
+.launch h2{font:400 24px/1.2 "Yatra One",Georgia,serif;margin:6px 0 0;color:var(--navy)}
+.launch p{margin:0;max-width:340px;font-size:14px;line-height:1.5;color:var(--muted)}
+.launch .dl{max-width:320px;margin-top:4px}
+@media(max-width:640px){.embed .app{display:none}.embed .launch{display:flex}}
 .embed .back,.embed .eyebrow,.embed .sub{display:none}
 .embed .app{padding-top:8px;padding-bottom:16px}
 .embed .panel{padding:20px 22px}
@@ -197,6 +203,12 @@ h1{font-size:26px}
     </div></div>
   </section>
 </main>
+<section class="launch" id="launch" aria-labelledby="lh">
+  <img id="launchimg" alt="Example “I am…” frames for each role" width="216" height="270">
+  <h2 id="lh">Make your “I am…” frame</h2>
+  <p>Pick your role, add your name and photo, and download a 1080 × 1350 px PNG. Your photo never leaves your phone.</p>
+  <button type="button" class="dl" id="launchbtn"><span>Make your frame</span><svg viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></button>
+</section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="result" id="result" role="dialog" aria-modal="true" aria-labelledby="rh">
   <div class="rbox">
@@ -429,7 +441,7 @@ const closeResult = () => { $('result').classList.remove('on'); $('rimg').remove
 $('rclose').addEventListener('click', closeResult);
 $('result').addEventListener('click', e => { if (e.target === $('result')) closeResult(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('result').classList.contains('on')) closeResult(); });
-const secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
+let secret = (location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1];
 // Embedded in WordPress the iframe is sandboxed, so downloads are blocked. Instead, ask the host page
 // (wp-embed.js "link" message) to open the full generator in the same tab, passing the role, name,
 // company and the photo already cropped to the card. Everything rides in the URL #hash, which browsers
@@ -480,8 +492,38 @@ $('rfull').addEventListener('click', () => { if (!handoff(true)) window.open(new
 })();
 if (EMBED) {
   // WordPress embed protocol: report our height so the host page sizes the iframe (WP caps it at 1000px).
-  const send = () => parent.postMessage({message:'height', value:Math.ceil(document.documentElement.getBoundingClientRect().height), secret}, '*');
-  if (secret) { new ResizeObserver(send).observe(document.documentElement); window.addEventListener('load', send); send(); }
+  // WordPress (wp-embed.js) assigns the secret on DOMContentLoaded by appending #?secret=… to our URL
+  // and posting {message:'ready', secret}. On slow devices we can load before that, so accept the
+  // secret late too, and re-send our height a few times so the host never keeps a stale size.
+  const send = () => { if (secret) parent.postMessage({message:'height', value:Math.ceil(document.documentElement.getBoundingClientRect().height), secret}, '*'); };
+  const setSecret = v => { if (v && !/[^A-Za-z0-9]/.test(v) && v !== secret) { secret = v; send(); } else send(); };
+  window.addEventListener('message', e => { if (e.source === parent && e.data && e.data.message === 'ready') setSecret(String(e.data.secret || '')); });
+  window.addEventListener('hashchange', () => setSecret((location.hash.match(/secret=([A-Za-z0-9]+)/) || [])[1]));
+  new ResizeObserver(send).observe(document.documentElement);
+  window.addEventListener('load', send);
+  [0, 300, 1000, 2500, 5000].forEach(t => setTimeout(send, t));
+  // Phone-width embeds: the full app is ~1350px tall but WordPress caps embeds at 1000px, which
+  // traps touch scrolling. Show a compact launcher that opens the full-screen generator instead.
+  const launch = $('launch');
+  $('launchbtn').addEventListener('click', () => {
+    if (secret) parent.postMessage({message:'link', value:new URL('./', location.href).href, secret}, '*');
+    else toast('Use “Open it full screen” below the frame');
+  });
+  const thumbs = [];
+  (async () => {
+    await Promise.all(['400','600','800'].map(w => document.fonts.load(`${w} 20px Poppins`)).concat(document.fonts.load('29px "Yatra One"')));
+    await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
+    const keep = state.role;
+    for (const k of Object.keys(ROLES)) {
+      state.role = k;
+      const big = draw(), sm = Object.assign(document.createElement('canvas'), {width:432, height:540});
+      sm.getContext('2d').drawImage(big, 0, 0, 432, 540);
+      thumbs.push(sm.toDataURL('image/jpeg', .86));
+    }
+    state.role = keep;
+    let i = 0; const im = $('launchimg'); im.src = thumbs[0];
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { i = (i + 1) % thumbs.length; im.src = thumbs[i]; }, 1800);
+  })();
 }
 window.addEventListener('resize', scale);
 document.fonts.ready.then(render);
