@@ -132,14 +132,9 @@ h1{font-size:26px}
 .rfull{display:none;border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
 .embed .rfull{display:block}
 .rfull .dl{margin-bottom:8px}
+.rsave{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}.rsave[hidden]{display:none}.rsave .btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 /* embed mode (inside the WordCamp page) */
 .embed body{min-height:0}
-.launch{display:none;flex-direction:column;align-items:center;gap:12px;padding:16px 12px 20px;text-align:center}
-.launch img{display:block;color:transparent;font-size:0;width:216px;max-width:70%;height:auto;aspect-ratio:1080/1350;border-radius:8px;background:var(--cream);box-shadow:0 16px 32px -18px rgba(42,29,18,.5)}
-.launch h2{font:400 24px/1.2 "Yatra One",Georgia,serif;margin:6px 0 0;color:var(--navy)}
-.launch p{margin:0;max-width:340px;font-size:14px;line-height:1.5;color:var(--muted)}
-.launch .dl{max-width:320px;margin-top:4px}
-@media(max-width:640px){.embed .app{display:none}.embed .launch{display:flex}}
 .embed .back,.embed .eyebrow,.embed .sub{display:none}
 .embed .app{padding-top:8px;padding-bottom:16px}
 .embed .panel{padding:20px 22px}
@@ -155,6 +150,32 @@ h1{font-size:26px}
 .embed .drop{padding:14px 12px}
 .embed .actions{padding-top:14px}
 .embed .todo{margin-top:8px}
+@media(max-width:640px){
+.embed .app{padding:0 0 4px;gap:12px}
+.embed .pvh,.embed h1,.embed #s3 .help,.embed .reset{display:none}
+.embed #view{max-width:170px;margin:0 auto}
+.embed .panel{padding:14px 12px;border-radius:16px;box-shadow:none}
+.embed .step{padding:8px 0}
+.embed .step:first-of-type{padding-top:0}
+.embed .roles{gap:6px}
+.embed .role{min-height:38px;padding:4px 8px;gap:6px;font-size:13px;border-radius:12px}
+.embed .role .sw{width:16px;height:16px}
+.embed .num{width:24px;height:24px;font-size:12px}
+.embed .st{font-size:14px}
+.embed .opt{display:none}
+.embed .photo-ok{padding:6px 8px}
+.embed .photo-ok img{width:40px;height:40px}
+.embed .adjust{margin-top:8px;padding:8px 10px}
+.embed .adjust .help{margin-top:2px}
+.embed .todo{margin-top:6px;min-height:20px}
+.embed .fld input{min-height:42px;padding:8px 48px 8px 12px}
+.embed .drop{padding:10px;gap:2px}
+.embed .drop .ic{width:34px;height:34px}
+.embed .actions{position:static;margin:4px 0 0;padding:12px 0 0;background:none}
+.embed .result{align-items:flex-end;padding:8px}
+.embed .rbox{padding:14px}
+.embed .rbox img{max-width:240px}
+}
 </style>
 </head>
 <body>
@@ -203,19 +224,17 @@ h1{font-size:26px}
     </div></div>
   </section>
 </main>
-<section class="launch" id="launch" aria-labelledby="lh">
-  <img id="launchimg" alt="Example “I am…” frames for each role" width="216" height="270">
-  <h2 id="lh">Make your “I am…” frame</h2>
-  <p>Pick your role, add your name and photo, and download a 1080 × 1350 px PNG. Your photo never leaves your phone.</p>
-  <button type="button" class="dl" id="launchbtn"><span>Make your frame</span><svg viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></button>
-</section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="result" id="result" role="dialog" aria-modal="true" aria-labelledby="rh">
   <div class="rbox">
     <h2 id="rh">Your frame is ready</h2>
-    <p class="rtip">Right-click the image and choose “Save image as…”.<br>On a phone, long-press it and choose “Save image”.</p>
+    <p class="rtip" id="rtip">Right-click the image and choose “Save image as…”.<br>On a phone, long-press it and choose “Save image”.</p>
     <img id="rimg" alt="Your WordCamp Delhi 2026 frame">
     <p class="sm">1080 × 1350 px PNG</p>
+    <div class="rsave" id="rsave" hidden>
+      <button type="button" class="dl" id="rshare"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg><span>Save or share</span></button>
+      <a class="btn" id="rfile" href="#" download>Download file</a>
+    </div>
     <div class="rfull">
       <button type="button" class="dl" id="rfull"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg><span>Download on full screen</span></button>
       <p class="sm">Downloads are blocked inside embedded pages. This opens the full-screen generator with your frame and downloads it there.</p>
@@ -366,22 +385,49 @@ async function download() {
   await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
   let cv;
   try { cv = draw(); } catch (e) { done('Could not build the image: ' + e.message); return; }
-  if (EMBED && handoff(true)) { done(); return; }   // embeds can't download: hand off to the full page
+  if (EMBED && MOBILE) { done(); showFallback(); return; }   // phones: stay on the page; long-press the image to save
+  if (EMBED && handoff(true)) { done(); return; }   // desktop embeds can't download: hand off to the full page
   if (EMBED) {                                   // hand-off unavailable: show the image to save
     let url;
     try { url = cv.toDataURL('image/png'); } catch (e) { done('Could not build the image: ' + e.message); return; }
     $('rimg').src = url; $('result').classList.add('on'); $('rclose').focus();
     done(); return;
   }
+  if (MOBILE) {                                   // phones: a scripted download lands in Files (iOS) or is ignored (in-app browsers)
+    try { await showSave(cv); } catch (e) { done('Could not build the image: ' + e.message); return; }
+    done(); return;
+  }
   cv.toBlob(b => {
     if (!b) { done('Download failed. Try a different photo.'); return; }
-    const a = Object.assign(document.createElement('a'), {
-      href: URL.createObjectURL(b),
-      download: `wordcamp-delhi-2026-${state.role}-${state.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'frame'}.png`
-    });
+    const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(b), download: fileName()});
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); done('Downloaded! Share your frame and tag the event.');
   }, 'image/png');
 }
+const MOBILE = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const fileName = () => `wordcamp-delhi-2026-${state.role}-${state.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'frame'}.png`;
+let saveFile = null, saveUrl = null;
+// Phone save dialog: the image itself (long-press → Save to Photos), the share sheet (Save Image /
+// Instagram / WhatsApp) and a plain file link. Share and the link run on a real tap, which phones require.
+async function showSave(cv) {
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) throw new Error('empty image');
+  if (saveUrl) URL.revokeObjectURL(saveUrl);
+  saveFile = new File([blob], fileName(), {type: 'image/png'});
+  saveUrl = URL.createObjectURL(blob);
+  const canShare = !!(navigator.canShare && navigator.canShare({files: [saveFile]}));
+  $('rshare').hidden = !canShare;
+  $('rfile').href = saveUrl; $('rfile').download = saveFile.name;
+  $('rtip').textContent = canShare
+    ? 'Tap “Save or share”, then choose “Save Image” to add it to your photos — or share it straight to your socials.'
+    : 'Long-press the image and choose “Save image” (or “Add to Photos”).';
+  $('rimg').src = cv.toDataURL('image/png');
+  $('rsave').hidden = false;
+  $('result').classList.add('on'); (canShare ? $('rshare') : $('rclose')).focus();
+}
+$('rshare').addEventListener('click', async () => {
+  try { await navigator.share({files: [saveFile], title: 'WordCamp Delhi 2026'}); }
+  catch (e) { if (e.name !== 'AbortError') toast('Couldn’t open sharing — long-press the image to save it instead'); }
+});
 
 /* ---------- wiring ---------- */
 const roleBox = $('roles');
@@ -457,6 +503,7 @@ function handoff(autoDownload) {
   }
   if (autoDownload) q.dl = '1';
   u.hash = new URLSearchParams(q).toString();
+  window.focus(); if (document.activeElement === document.body) $('rfull').focus();   // WP follows links only while the iframe has focus
   parent.postMessage({message:'link', value:u.href, secret}, '*');
   // If the host page ignored the message we are still here: fall back to the save-image dialog.
   if (autoDownload) setTimeout(() => { if (!document.hidden && !busy) showFallback(); }, 1500);
@@ -464,6 +511,7 @@ function handoff(autoDownload) {
 }
 async function showFallback() {
   let cv, url;
+  if (MOBILE) $('rtip').textContent = 'Press and hold the image, then choose “Save to Photos” or “Download image”.';
   try { cv = draw(); url = cv.toDataURL('image/png'); } catch (e) { toast('Could not build the image: ' + e.message); return; }
   $('rimg').src = url; $('result').classList.add('on'); $('rclose').focus();
 }
@@ -502,28 +550,6 @@ if (EMBED) {
   new ResizeObserver(send).observe(document.documentElement);
   window.addEventListener('load', send);
   [0, 300, 1000, 2500, 5000].forEach(t => setTimeout(send, t));
-  // Phone-width embeds: the full app is ~1350px tall but WordPress caps embeds at 1000px, which
-  // traps touch scrolling. Show a compact launcher that opens the full-screen generator instead.
-  const launch = $('launch');
-  $('launchbtn').addEventListener('click', () => {
-    if (secret) parent.postMessage({message:'link', value:new URL('./', location.href).href, secret}, '*');
-    else toast('Use “Open it full screen” below the frame');
-  });
-  const thumbs = [];
-  (async () => {
-    await Promise.all(['400','600','800'].map(w => document.fonts.load(`${w} 20px Poppins`)).concat(document.fonts.load('29px "Yatra One"')));
-    await Promise.all(Object.values(ASSET).flatMap(a => [a.logo, a.foot]).map(i => i.decode().catch(() => {})));
-    const keep = state.role;
-    for (const k of Object.keys(ROLES)) {
-      state.role = k;
-      const big = draw(), sm = Object.assign(document.createElement('canvas'), {width:432, height:540});
-      sm.getContext('2d').drawImage(big, 0, 0, 432, 540);
-      thumbs.push(sm.toDataURL('image/jpeg', .86));
-    }
-    state.role = keep;
-    let i = 0; const im = $('launchimg'); im.src = thumbs[0];
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { i = (i + 1) % thumbs.length; im.src = thumbs[i]; }, 1800);
-  })();
 }
 window.addEventListener('resize', scale);
 document.fonts.ready.then(render);
